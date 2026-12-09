@@ -424,7 +424,7 @@ h1.today.play{animation:fadeUp .6s .08s ease forwards}
       </button>
     </div>
     <p class="dayline anim play" id="dayLine">Day <b>1</b> of 30 &nbsp;·&nbsp; Keep the streak going</p>
-    <p id="a1BuildStamp" style="margin:10px 0 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:#7A8C86">v13 · 09 Dec</p>
+    <p id="a1BuildStamp" style="margin:10px 0 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:#7A8C86">v14 · 09 Dec</p>
   </section>
 
   <!-- SPEAKING (step 1) -->
@@ -1604,6 +1604,11 @@ window.A1_TEST_EXTRA = {"1":[{"q":"I am ___ Egypt.","options":["from","name","to
         if(trBody) trBody.innerHTML='<i>VOA has no published transcript for this lesson.</i>';
       }
     }
+    if(trItem){
+      /* the transcript text was just replaced: drop the open height measured for the previous unit's text */
+      var trB=trItem.querySelector('.acc-body'), trH=trItem.querySelector('.acc-head');
+      trItem.classList.remove('open'); if(trB) trB.style.maxHeight=''; if(trH) trH.setAttribute('aria-expanded','false');
+    }
     var lsub=sel('#listenScreen .step-sub');
     if(lsub) lsub.innerHTML=trRec? ('A real recording from VOA Learning English: <b>'+esc(trRec.title)+'</b>. Listen first — the transcript is folded away below.') : 'A real recording from VOA Learning English. Listen first — the transcript is folded away below.';
 
@@ -2426,7 +2431,7 @@ window.addEventListener('beforeinstallprompt', function(e){ window.__a1Installab
 })();
 /* never leave him on an old shell: check the worker version and offer a reload */
 (function(){
-  var BUILD='v13'; window.A1_BUILD='v13';
+  var BUILD='v14'; window.A1_BUILD='v14';
   function bar(){
     if(document.getElementById('a1UpdateBar')) return;
     var b=document.createElement('div'); b.id='a1UpdateBar'; b.setAttribute('dir','rtl');

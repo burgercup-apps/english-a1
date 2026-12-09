@@ -424,7 +424,7 @@ h1.today.play{animation:fadeUp .6s .08s ease forwards}
       </button>
     </div>
     <p class="dayline anim play" id="dayLine">Day <b>1</b> of 30 &nbsp;·&nbsp; Keep the streak going</p>
-    <p id="a1BuildStamp" style="margin:10px 0 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:#7A8C86">v14 · 09 Dec</p>
+    <p id="a1BuildStamp" style="margin:10px 0 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:#7A8C86">v15 · 09 Dec</p>
   </section>
 
   <!-- SPEAKING (step 1) -->
@@ -1552,6 +1552,11 @@ window.A1_TEST_EXTRA = {"1":[{"q":"I am ___ Egypt.","options":["from","name","to
     if(chips){ chips.innerHTML=''; u.sentences[0].split(/\s+/).forEach(function(w){ chips.appendChild(chip(w)); }); }
     var acc=sel('#speakScreen .acc-body .acc-body-inner');
     if(acc) acc.innerHTML=u.sentences.map(function(s,i){ return '<div class="sentence-mini">'+(i+1)+' &nbsp; '+esc(s)+'</div>'; }).join('');
+    if(acc){
+      /* sentences were just replaced: drop the open height measured for the previous unit's list */
+      var spItem=acc.closest('.acc-item');
+      if(spItem){ var spB=spItem.querySelector('.acc-body'), spH=spItem.querySelector('.acc-head'); spItem.classList.remove('open'); if(spB) spB.style.maxHeight=''; if(spH) spH.setAttribute('aria-expanded','false'); }
+    }
     var yest=sel('#speakScreen .yesterday b'); if(yest && u.sentences[1]) yest.textContent=u.sentences[1];
 
     var rt=sel('#readScreen .read-text'); if(rt) rt.innerHTML=hlHTML(u.reading.text,u.reading.highlights);
@@ -2431,7 +2436,7 @@ window.addEventListener('beforeinstallprompt', function(e){ window.__a1Installab
 })();
 /* never leave him on an old shell: check the worker version and offer a reload */
 (function(){
-  var BUILD='v14'; window.A1_BUILD='v14';
+  var BUILD='v15'; window.A1_BUILD='v15';
   function bar(){
     if(document.getElementById('a1UpdateBar')) return;
     var b=document.createElement('div'); b.id='a1UpdateBar'; b.setAttribute('dir','rtl');

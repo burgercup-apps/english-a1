@@ -223,8 +223,11 @@ h1.today.play{animation:fadeUp .6s .08s ease forwards}
 .acc-body{max-height:0;overflow:hidden;transition:max-height .35s ease}
 .acc-body-inner{padding:2px 16px 16px;font-size:13.5px;line-height:1.6;color:var(--muted)}
 .acc-body-inner b{color:var(--ink)}
-.sentence-mini{padding:9px 0;border-top:1px solid #F0F3F1;font-size:14px;color:var(--ink);font-weight:600}
+.sentence-mini{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #F0F3F1;font-size:14px;color:var(--ink);font-weight:600}
 .sentence-mini:first-child{border-top:none}
+.sentence-mini-text{flex:1;min-width:0}
+.mini-play{flex-shrink:0;width:44px;height:44px;min-height:44px;border-radius:50%;background:#EEF4F2;color:var(--teal-dark);font-size:13px;line-height:1;display:grid;place-items:center;padding:0;transition:background .2s,color .2s}
+.mini-play[data-on="1"]{background:var(--teal);color:#fff}
 
 /* LISTENING */
 .player{display:flex;align-items:center;gap:14px}
@@ -424,7 +427,7 @@ h1.today.play{animation:fadeUp .6s .08s ease forwards}
       </button>
     </div>
     <p class="dayline anim play" id="dayLine">Day <b>1</b> of 30 &nbsp;·&nbsp; Keep the streak going</p>
-    <p id="a1BuildStamp" style="margin:10px 0 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:#7A8C86">v15 · 09 Dec</p>
+    <p id="a1BuildStamp" style="margin:10px 0 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.04em;color:#7A8C86">v16 · 10 Dec</p>
   </section>
 
   <!-- SPEAKING (step 1) -->
@@ -1276,6 +1279,7 @@ wireMic('reviewMicBtn','reviewMicStatus','reviewVoiceNote','reviewChips','review
     else model.addEventListener('click', function(){
       var el=document.querySelector('#speakScreen .sentence');
       var text=(el && el.textContent ? el.textContent : '').trim() || 'I go to work by bus.';
+      if(window.__a1MiniReset) window.__a1MiniReset();
       try{
         window.speechSynthesis.cancel();
         var u=new SpeechSynthesisUtterance(text);
@@ -1289,9 +1293,39 @@ wireMic('reviewMicBtn','reviewMicStatus','reviewVoiceNote','reviewChips','review
     stopRec(); releaseStream();
     if(window.__a1Credit) window.__a1Credit('speak');
   });
-  window.__a1SpeakStop=function(){ stopRec(); releaseStream(); };
+  window.__a1SpeakStop=function(){ stopRec(); releaseStream(); try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} if(window.__a1MiniReset) window.__a1MiniReset(); };
 })();
 
+
+/* ---------- speaking: play one sentence from "Rest of the unit's sentences" ---------- */
+(function(){
+  var playingBtn=null;
+  function paint(btn,on){ if(!btn) return; btn.textContent=on?'\u25A0':'\u25B6'; if(on){ btn.setAttribute('data-on','1'); btn.setAttribute('aria-label','Stop'); } else { btn.removeAttribute('data-on'); } }
+  function reset(){ if(playingBtn){ paint(playingBtn,false); playingBtn=null; } }
+  window.__a1MiniReset=reset;
+  document.addEventListener('click', function(e){
+    var t=e.target&&e.target.closest?e.target.closest('#speakScreen .acc-body .mini-play'):null;
+    if(!t) return;
+    var text=(t.getAttribute('data-say')||'').trim();
+    var same=(t===playingBtn), wasPlaying=!!playingBtn;
+    try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e0){}
+    reset();
+    if(same || !text) return;
+    if(!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    var start=function(){
+      if(playingBtn && playingBtn!==t) return;
+      try{
+        var u=new SpeechSynthesisUtterance(text);
+        u.lang='en-US'; u.rate=0.9; u.pitch=1;
+        u.onend=function(){ if(playingBtn===t) reset(); };
+        u.onerror=function(){ if(playingBtn===t) reset(); };
+        playingBtn=t; paint(t,true);
+        window.speechSynthesis.speak(u);
+      }catch(e1){ if(playingBtn===t) reset(); }
+    };
+    if(wasPlaying){ playingBtn=t; paint(t,true); setTimeout(start,90); } else start();
+  });
+})();
 
 /* ---------- reading: word meanings and quiz options ---------- */
 document.addEventListener('click',function(e){
@@ -1551,7 +1585,16 @@ window.A1_TEST_EXTRA = {"1":[{"q":"I am ___ Egypt.","options":["from","name","to
     var chips=id('wordChips');
     if(chips){ chips.innerHTML=''; u.sentences[0].split(/\s+/).forEach(function(w){ chips.appendChild(chip(w)); }); }
     var acc=sel('#speakScreen .acc-body .acc-body-inner');
-    if(acc) acc.innerHTML=u.sentences.map(function(s,i){ return '<div class="sentence-mini">'+(i+1)+' &nbsp; '+esc(s)+'</div>'; }).join('');
+    if(acc){
+      acc.innerHTML='';
+      u.sentences.forEach(function(s,i){
+        var row=document.createElement('div'); row.className='sentence-mini';
+        var pb=document.createElement('button'); pb.type='button'; pb.className='mini-play';
+        pb.setAttribute('data-say', s); pb.setAttribute('aria-label','Play sentence '+(i+1)); pb.textContent='\u25B6';
+        var tx=document.createElement('span'); tx.className='sentence-mini-text'; tx.innerHTML=(i+1)+' &nbsp; '+esc(s);
+        row.appendChild(pb); row.appendChild(tx); acc.appendChild(row);
+      });
+    }
     if(acc){
       /* sentences were just replaced: drop the open height measured for the previous unit's list */
       var spItem=acc.closest('.acc-item');
@@ -2436,7 +2479,7 @@ window.addEventListener('beforeinstallprompt', function(e){ window.__a1Installab
 })();
 /* never leave him on an old shell: check the worker version and offer a reload */
 (function(){
-  var BUILD='v15'; window.A1_BUILD='v15';
+  var BUILD='v16'; window.A1_BUILD='v16';
   function bar(){
     if(document.getElementById('a1UpdateBar')) return;
     var b=document.createElement('div'); b.id='a1UpdateBar'; b.setAttribute('dir','rtl');
